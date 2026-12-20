@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard | HarvestLink Board</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<main class="wrap">
+<div id="farmer" hidden>
+  <h1>My Listings</h1>
+  <p class="sub">Post your produce and prices, and respond to buyer inquiries.</p>
+  <div id="msg" class="msg" hidden></div>
+
+  <form id="lf" class="card">
+    <h2 style="margin-top:0" id="formTitle">Add a listing</h2>
+    <input type="hidden" id="lid">
+    <div class="row">
+      <div><label for="produce_name">Produce name</label><input id="produce_name" required placeholder="e.g. Tomatoes"></div>
+      <div><label for="variety">Variety</label><input id="variety" placeholder="e.g. Pomodoro"></div>
+    </div>
+    <div class="row">
+      <div><label for="quantity">Quantity available</label><input id="quantity" type="number" min="0" step="any" required></div>
+      <div><label for="unit">Unit</label>
+        <select id="unit"><option>kg</option><option>bag</option><option>crate</option><option>bunch</option><option>tuber</option><option>tonne</option></select></div>
+    </div>
+    <div class="row">
+      <div><label for="unit_price">Unit price (GH₵)</label><input id="unit_price" type="number" min="0" step="any" required></div>
+      <div><label for="market">Market / location</label><input id="market" required placeholder="e.g. Techiman Market"></div>
+    </div>
+    <div class="row">
+      <div><label for="freshness_status">Freshness / availability</label>
+        <select id="freshness_status">
+          <option value="fresh">Fresh Harvest</option>
+          <option value="sell_soon">Sell Soon / Perishable</option>
+          <option value="sold_out">Sold Out</option>
+        </select></div>
+      <div><label for="availability_note">Harvest window / note</label><input id="availability_note" placeholder="e.g. Harvested Monday, sell in 3 days"></div>
+    </div>
+    <div class="actions"><button id="saveBtn">Post listing</button><button type="button" class="secondary" id="cancelEdit" hidden>Cancel edit</button></div>
+  </form>
+
+  <h2>Your listings</h2>
+  <div id="mine" class="grid"></div>
+
+  <h2>Inquiries from buyers</h2>
+  <div id="received"></div>
+</div>
+
+<div id="buyer" hidden>
+  <h1>My Inquiries</h1>
+  <p class="sub">Track your reservation requests. <a href="index.html">Browse more produce</a>.</p>
+  <div id="bmsg" class="msg" hidden></div>
+  <div id="myInq"></div>
+</div>
+</main>
+<footer>HarvestLink Board &middot; CS3139 Web Technologies</footer>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+const user = guard('farmer', 'buyer');
+const $ = id => document.getElementById(id);
+
+// ---------- Buyer view ----------
+async function loadBuyer() {
+  $('buyer').hidden = false;
+  try {
+    const rows = await api('/inquiries/mine');
+    $('myInq').innerHTML = rows.length ? `<div class="table-wrap"><table>
+      <tr><th>Produce</th><th>Seller</th><th>Qty requested</th><th>Price</th><th>Status</th><th>Sent</th></tr>
+      ${rows.map(i => `<tr>
+        <td>${esc(i.produce_name)}<div class="meta">${esc(i.market)}</div></td>
+        <td>${esc(i.seller_name)}${i.status === 'accepted' && i.seller_phone ? '<div class="meta">📞 ' + esc(i.seller_phone) + '</div>' : ''}</td>
+        <td>${Number(i.quantity_requested)} ${esc(i.unit)}</td>
+        <td>${money(i.unit_price)}</td>
+        <td><span class="badge ${i.status}">${i.status}</span></td>
+        <td>${new Date(i.created_at).toLocaleDateString()}</td></tr>`).join('')}
+      </table></div>` : '<div class="empty">You have not sent any inquiries yet.</div>';
+  } catch (e) { showMsg($('bmsg'), e.message); }
+}
+
+// ---------- Farmer view ----------
+const fields = ['produce_name', 'variety', 'quantity', 'unit', 'unit_price', 'market', 'freshness_status', 'availability_note'];
+let mineCache = [];
+
+async function loadFarmer() {
+  $('farmer').hidden = false;
+  try {
+    mineCache = await api('/listings/mine');
+    $('mine').innerHTML = mineCache.length ? mineCache.map(l => `
+      <div class="card">
+        <span class="badge ${l.freshness_status}">${STATUS_LABEL[l.freshness_status]}</span>
+        <h3 style="margin:6px 0">${esc(l.produce_name)} ${l.variety ? '<small class="meta">(' + esc(l.variety) + ')</small>' : ''}</h3>
+        <div class="price">${money(l.unit_price)} <small class="meta">per ${esc(l.unit)}</small></div>
+        <div class="meta">${Number(l.quantity)} ${esc(l.unit)} · ${esc(l.market)}</div>
+        <div class="actions">
+          <button class="small secondary" data-edit="${l.id}">Edit</button>
+          <button class="small danger" data-del="${l.id}">Delete</button>
+        </div>
+      </div>`).join('') : '<div class="empty" style="grid-column:1/-1">No listings yet. Add one above.</div>';
+
+    const inq = await api('/inquiries/received');
+    $('received').innerHTML = inq.length ? `<div class="table-wrap"><table>
+      <tr><th>Produce</th><th>Buyer</th><th>Qty</th><th>Message</th><th>Status</th><th>Action</th></tr>
+      ${inq.map(i => `<tr>
+        <td>${esc(i.produce_name)}</td>
+        <td>${esc(i.buyer_name)}${i.buyer_phone ? '<div class="meta">📞 ' + esc(i.buyer_phone) + '</div>' : ''}</td>
+        <td>${Number(i.quantity_requested)} ${esc(i.unit)}</td>
+        <td>${esc(i.message || '-')}</td>
+        <td><span class="badge ${i.status}">${i.status}</span></td>
+        <td>${i.status === 'pending'
+          ? `<button class="small" data-acc="${i.id}">Accept</button> <button class="small danger" data-dec="${i.id}">Decline</button>` : '-'}</td>
+      </tr>`).join('')}</table></div>` : '<div class="empty">No inquiries yet.</div>';
+  } catch (e) { showMsg($('msg'), e.message); }
+}
+
+function resetForm() {
+  $('lf').reset(); $('lid').value = '';
+  $('formTitle').textContent = 'Add a listing'; $('saveBtn').textContent = 'Post listing'; $('cancelEdit').hidden = true;
+}
+
+$('lf').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = {}; fields.forEach(f => body[f] = $(f).value);
+  const id = $('lid').value;
+  try {
+    await api(id ? '/listings/' + id : '/listings', { method: id ? 'PUT' : 'POST', body });
+    showMsg($('msg'), id ? 'Listing updated.' : 'Listing posted.', 'success');
+    resetForm(); loadFarmer();
+  } catch (err) { showMsg($('msg'), err.message); }
+});
+$('cancelEdit').onclick = resetForm;
+
+document.addEventListener('click', async e => {
+  const d = e.target.dataset;
+  try {
+    if (d.edit) {
+      const l = mineCache.find(x => x.id == d.edit);
+      fields.forEach(f => $(f).value = l[f] ?? '');
+      $('lid').value = l.id; $('formTitle').textContent = 'Edit listing';
+      $('saveBtn').textContent = 'Save changes'; $('cancelEdit').hidden = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (d.del) {
+      if (confirm('Delete this listing?')) { await api('/listings/' + d.del, { method: 'DELETE' }); loadFarmer(); }
+    } else if (d.acc || d.dec) {
+      await api('/inquiries/' + (d.acc || d.dec), { method: 'PATCH', body: { status: d.acc ? 'accepted' : 'declined' } });
+      loadFarmer();
+    }
+  } catch (err) { showMsg($('msg'), err.message); }
+});
+
+if (user) user.role === 'farmer' ? loadFarmer() : loadBuyer();
+</script>
+</body>
+</html>

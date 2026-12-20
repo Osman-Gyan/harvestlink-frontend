@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | HarvestLink Board</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<main class="wrap">
+<h1>Admin Dashboard</h1>
+<p class="sub">Market summary, listing moderation and post-harvest guide management.</p>
+<div id="msg" class="msg" hidden></div>
+<div id="stats" class="stats"></div>
+
+<div class="tabs">
+  <button class="on" data-tab="listings">Moderate listings</button>
+  <button data-tab="guides">Manage guides</button>
+</div>
+
+<section id="tab-listings">
+  <div id="editBox" class="card" hidden>
+    <h3 style="margin-top:0">Edit listing</h3>
+    <input type="hidden" id="lid">
+    <div class="row">
+      <div><label for="produce_name">Produce name</label><input id="produce_name"></div>
+      <div><label for="variety">Variety</label><input id="variety"></div>
+    </div>
+    <div class="row">
+      <div><label for="quantity">Quantity</label><input id="quantity" type="number" step="any"></div>
+      <div><label for="unit">Unit</label><input id="unit"></div>
+    </div>
+    <div class="row">
+      <div><label for="unit_price">Unit price</label><input id="unit_price" type="number" step="any"></div>
+      <div><label for="market">Market</label><input id="market"></div>
+    </div>
+    <div class="row">
+      <div><label for="freshness_status">Status</label>
+        <select id="freshness_status"><option value="fresh">Fresh Harvest</option><option value="sell_soon">Sell Soon / Perishable</option><option value="sold_out">Sold Out</option></select></div>
+      <div><label for="availability_note">Note</label><input id="availability_note"></div>
+    </div>
+    <div class="actions"><button id="saveListing">Save</button><button class="secondary" id="cancelListing">Cancel</button></div>
+  </div>
+  <h2>All listings</h2>
+  <div id="allListings"></div>
+</section>
+
+<section id="tab-guides" hidden>
+  <form id="gf" class="card">
+    <h3 style="margin-top:0" id="gTitle">Add a guide</h3>
+    <input type="hidden" id="gid">
+    <div class="row">
+      <div><label for="g_title">Title</label><input id="g_title" required></div>
+      <div><label for="g_crop">Crop</label><input id="g_crop" required placeholder="e.g. Maize"></div>
+    </div>
+    <label for="g_topic">Topic</label>
+    <select id="g_topic"><option>harvesting</option><option>drying</option><option>crate handling</option><option>storage</option><option>spoilage</option></select>
+    <label for="g_content">Content</label><textarea id="g_content" rows="4" required></textarea>
+    <div class="actions"><button id="gSave">Add guide</button><button type="button" class="secondary" id="gCancel" hidden>Cancel edit</button></div>
+  </form>
+  <h2>All guides</h2>
+  <div id="allGuides"></div>
+</section>
+</main>
+<footer>HarvestLink Board &middot; CS3139 Web Technologies</footer>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+guard('admin');
+const $ = id => document.getElementById(id);
+const err = e => showMsg($('msg'), e.message);
+let listings = [], guides = [];
+
+async function loadStats() {
+  const s = await api('/admin/stats');
+  const r = s.users_by_role;
+  $('stats').innerHTML = [
+    ['Active listings', s.active_listings], ['Total listings', s.total_listings],
+    ['Inquiries placed', s.inquiries_placed],
+    ['Farmers', r.farmer || 0], ['Buyers', r.buyer || 0], ['Admins', r.admin || 0],
+  ].map(([k, v]) => `<div class="card stat"><b>${v}</b>${k}</div>`).join('');
+}
+
+async function loadListings() {
+  listings = await api('/admin/listings');
+  $('allListings').innerHTML = `<div class="table-wrap"><table>
+    <tr><th>Produce</th><th>Seller</th><th>Qty</th><th>Price</th><th>Market</th><th>Status</th><th></th></tr>
+    ${listings.map(l => `<tr>
+      <td>${esc(l.produce_name)} ${l.variety ? '(' + esc(l.variety) + ')' : ''}</td>
+      <td>${esc(l.seller_name)}</td><td>${Number(l.quantity)} ${esc(l.unit)}</td>
+      <td>${money(l.unit_price)}</td><td>${esc(l.market)}</td>
+      <td><span class="badge ${l.freshness_status}">${STATUS_LABEL[l.freshness_status]}</span></td>
+      <td><button class="small secondary" data-ledit="${l.id}">Edit</button>
+          <button class="small danger" data-ldel="${l.id}">Remove</button></td></tr>`).join('')}
+    </table></div>`;
+}
+
+async function loadGuides() {
+  guides = await api('/guides');
+  $('allGuides').innerHTML = `<div class="table-wrap"><table>
+    <tr><th>Title</th><th>Crop</th><th>Topic</th><th></th></tr>
+    ${guides.map(g => `<tr><td>${esc(g.title)}</td><td>${esc(g.crop)}</td><td>${esc(g.topic)}</td>
+      <td><button class="small secondary" data-gedit="${g.id}">Edit</button>
+          <button class="small danger" data-gdel="${g.id}">Delete</button></td></tr>`).join('')}
+    </table></div>`;
+}
+
+const lf = ['produce_name', 'variety', 'quantity', 'unit', 'unit_price', 'market', 'freshness_status', 'availability_note'];
+$('saveListing').onclick = async () => {
+  const body = {}; lf.forEach(f => body[f] = $(f).value);
+  try {
+    await api('/listings/' + $('lid').value, { method: 'PUT', body });
+    $('editBox').hidden = true; showMsg($('msg'), 'Listing updated.', 'success');
+    loadListings(); loadStats();
+  } catch (e) { err(e); }
+};
+$('cancelListing').onclick = () => $('editBox').hidden = true;
+
+function resetGuide() { $('gf').reset(); $('gid').value = ''; $('gTitle').textContent = 'Add a guide'; $('gSave').textContent = 'Add guide'; $('gCancel').hidden = true; }
+$('gCancel').onclick = resetGuide;
+$('gf').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = { title: $('g_title').value, crop: $('g_crop').value, topic: $('g_topic').value, content: $('g_content').value };
+  const id = $('gid').value;
+  try {
+    await api(id ? '/guides/' + id : '/guides', { method: id ? 'PUT' : 'POST', body });
+    showMsg($('msg'), id ? 'Guide updated.' : 'Guide added.', 'success'); resetGuide(); loadGuides();
+  } catch (e2) { err(e2); }
+});
+
+document.addEventListener('click', async e => {
+  const d = e.target.dataset;
+  try {
+    if (d.tab) {
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b === e.target));
+      $('tab-listings').hidden = d.tab !== 'listings'; $('tab-guides').hidden = d.tab !== 'guides';
+    } else if (d.ledit) {
+      const l = listings.find(x => x.id == d.ledit);
+      lf.forEach(f => $(f).value = l[f] ?? ''); $('lid').value = l.id;
+      $('editBox').hidden = false; $('editBox').scrollIntoView({ behavior: 'smooth' });
+    } else if (d.ldel) {
+      if (confirm('Remove this listing permanently?')) { await api('/listings/' + d.ldel, { method: 'DELETE' }); loadListings(); loadStats(); }
+    } else if (d.gedit) {
+      const g = guides.find(x => x.id == d.gedit);
+      $('g_title').value = g.title; $('g_crop').value = g.crop; $('g_topic').value = g.topic; $('g_content').value = g.content;
+      $('gid').value = g.id; $('gTitle').textContent = 'Edit guide'; $('gSave').textContent = 'Save changes'; $('gCancel').hidden = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (d.gdel) {
+      if (confirm('Delete this guide?')) { await api('/guides/' + d.gdel, { method: 'DELETE' }); loadGuides(); }
+    }
+  } catch (e2) { err(e2); }
+});
+
+loadStats().catch(err); loadListings().catch(err); loadGuides().catch(err);
+</script>
+</body>
+</html>

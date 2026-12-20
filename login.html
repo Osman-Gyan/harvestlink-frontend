@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login | HarvestLink Board</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<main class="wrap">
+<form id="f" class="card form">
+  <h1>Log in</h1>
+  <div id="msg" class="msg" hidden></div>
+  <label for="email">Email</label><input id="email" type="email" required>
+  <label for="password">Password</label><input id="password" type="password" required>
+  <div class="actions"><button>Log in</button></div>
+  <p class="meta">No account? <a href="register.html">Register here</a>.</p>
+</form>
+</main>
+<footer>HarvestLink Board &middot; CS3139 Web Technologies</footer>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+document.getElementById('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = document.getElementById('msg');
+  try {
+    const data = await api('/auth/login', { method: 'POST', body: {
+      email: document.getElementById('email').value, password: document.getElementById('password').value } });
+    Auth.save(data.token, data.user);
+    location.href = data.user.role === 'admin' ? 'admin.html' : 'index.html';
+  } catch (err) { showMsg(msg, err.message); }
+});
+</script>
+</body>
+</html>

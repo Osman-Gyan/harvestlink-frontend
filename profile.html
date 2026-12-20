@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profile | HarvestLink Board</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<main class="wrap">
+<form id="f" class="card form">
+  <h1>My profile</h1>
+  <p class="meta" id="roleInfo"></p>
+  <div id="msg" class="msg" hidden></div>
+  <label for="name">Full name</label><input id="name" required>
+  <label for="email">Email (cannot be changed)</label><input id="email" disabled>
+  <label for="region">Region / location</label><input id="region">
+  <label for="phone">Phone / contact</label><input id="phone">
+  <label for="market">Preferred market</label><input id="market">
+  <label for="bio">About me</label><textarea id="bio" rows="3"></textarea>
+  <div class="actions"><button>Save changes</button></div>
+</form>
+</main>
+<footer>HarvestLink Board &middot; CS3139 Web Technologies</footer>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+guard();
+const f = id => document.getElementById(id);
+(async () => {
+  try {
+    const u = await api('/auth/me');
+    f('roleInfo').textContent = 'Role: ' + u.role;
+    f('name').value = u.name; f('email').value = u.email; f('region').value = u.region || '';
+    f('phone').value = u.phone || ''; f('market').value = u.preferred_market || ''; f('bio').value = u.bio || '';
+  } catch (e) { showMsg(f('msg'), e.message); }
+})();
+f('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  try {
+    const u = await api('/auth/me', { method: 'PUT', body: {
+      name: f('name').value, region: f('region').value, phone: f('phone').value,
+      preferred_market: f('market').value, bio: f('bio').value } });
+    Auth.save(Auth.token, u); renderNav();
+    showMsg(f('msg'), 'Profile updated.', 'success');
+  } catch (err) { showMsg(f('msg'), err.message); }
+});
+</script>
+</body>
+</html>

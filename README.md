@@ -1,0 +1,66 @@
+# HarvestLink Board: Frontend
+
+**Project overview.** HarvestLink Board helps smallholder farmers and traders in Ghana see farmgate prices, spot perishable produce that must sell soon, and learn post-harvest handling. This repository is the **frontend** (HTML, CSS, vanilla JavaScript). It talks to the separate backend API.
+
+- **Farmers** post produce and prices, edit listings and accept or decline buyer inquiries.
+- **Buyers** search and filter the price board, send inquiries and track Pending / Accepted / Declined.
+- **Everyone** can read the Post-Harvest & Storage Learning Hub.
+- **Admins** moderate listings, manage guides and see market summary counts.
+
+## Deployment links
+
+| Part | Link |
+|---|---|
+| Frontend (GitHub Pages) | https://YOUR-USERNAME.github.io/harvestlink-frontend/ |
+| Backend API (Render) | https://YOUR-BACKEND-NAME.onrender.com |
+| Backend repository | https://github.com/YOUR-USERNAME/harvestlink-backend |
+
+> The backend sleeps on Render's free tier; the first load may take about 50 seconds.
+
+## Login details
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@harvestlink.com | Admin@12345 |
+| Farmer / Seller | farmer@test.com | password123 |
+| Buyer / Trader | buyer@test.com | password123 |
+
+## Feature checklist
+
+| # | Requirement | Done |
+|---|---|---|
+| 1 | Registration and login with Farmer / Buyer roles | ✅ |
+| 1 | Profile page (region, role, contact, preferred market) | ✅ |
+| 1 | Edit profile | ✅ |
+| 2 | Sellers post produce/price entries with freshness status | ✅ |
+| 2 | Search and filter by produce, location/market, freshness | ✅ |
+| 3 | Buyer inquiry on a listing, tracked as Pending / Accepted / Declined | ✅ |
+| 3 | Post-Harvest & Storage Guide with search/filter by crop or topic | ✅ |
+| 4 | Admin edits or removes listings | ✅ |
+| 4 | Admin adds / updates guides | ✅ |
+| 4 | Admin summary counts (active listings, inquiries, users by role) | ✅ |
+| - | Responsive layout, role-based navigation, user text escaped against XSS | ✅ |
+
+## Installation (run locally)
+
+1. Start the backend first (see the backend README); it runs on `http://localhost:5000`.
+2. Clone and serve this folder with any static server:
+
+```bash
+git clone https://github.com/YOUR-USERNAME/harvestlink-frontend.git
+cd harvestlink-frontend
+python -m http.server 5500      # or use the VS Code "Live Server" extension
+```
+
+3. Open `http://localhost:5500`. The backend `.env` must list that origin in `FRONTEND_URL`.
+
+On `localhost` the app uses `http://localhost:5000/api`. For deployment, edit `js/config.js` and set your Render URL.
+
+## AI Accountability & Attribution Log
+
+| AI tool | Used for | What I modified / verified myself |
+|---|---|---|
+| Claude (Anthropic) | Scaffolded the pages, CSS layout and the fetch helper that sends the login token | TODO: write what you changed, e.g. colours, wording, tested every page on phone size |
+| Claude (Anthropic) | Suggested escaping user text before inserting into the page | TODO: how you checked it |
+
+**Personal reflection:** TODO: describe one real bug or design choice you handled, for example a blank page on GitHub Pages caused by a wrong API URL, or a CORS error.

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Market Board | HarvestLink Board</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<main class="wrap">
+<h1>Farmgate Price Board</h1>
+<p class="sub">See what farmers are selling, at what price, and what needs to sell soon before it spoils.</p>
+<div class="filters">
+  <input id="q" placeholder="Search produce, variety or market...">
+  <input id="produce" placeholder="Produce type (e.g. maize)">
+  <input id="location" placeholder="Market / region">
+  <select id="status">
+    <option value="">All freshness</option>
+    <option value="fresh">Fresh Harvest</option>
+    <option value="sell_soon">Sell Soon / Perishable</option>
+    <option value="sold_out">Sold Out</option>
+  </select>
+  <button id="clear" class="secondary">Clear</button>
+</div>
+<div id="msg" class="msg" hidden></div>
+<div id="list" class="grid"></div>
+
+<div id="inqModal" class="modal-bg" hidden>
+  <form class="modal" id="inqForm">
+    <h2 style="margin-top:0">Send inquiry</h2>
+    <p id="inqInfo" class="meta"></p>
+    <label for="inqQty">Quantity you want</label>
+    <input id="inqQty" type="number" min="0.01" step="any" required>
+    <label for="inqMsg">Message (optional)</label>
+    <textarea id="inqMsg" rows="3" placeholder="Pickup time, delivery, etc."></textarea>
+    <div id="inqErr" class="msg" hidden></div>
+    <div class="actions"><button>Send request</button><button type="button" class="secondary" id="inqCancel">Cancel</button></div>
+  </form>
+</div>
+</main>
+<footer>HarvestLink Board &middot; CS3139 Web Technologies</footer>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+const list = document.getElementById('list'), msg = document.getElementById('msg');
+const ids = ['q', 'produce', 'location', 'status'];
+let currentListing = null;
+
+async function load() {
+  const params = new URLSearchParams();
+  ids.forEach(id => { const v = document.getElementById(id).value.trim(); if (v) params.set(id, v); });
+  try {
+    const rows = await api('/listings?' + params);
+    showMsg(msg, '');
+    if (!rows.length) { list.innerHTML = '<div class="empty" style="grid-column:1/-1">No listings match your search.</div>'; return; }
+    list.innerHTML = rows.map(l => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:start">
+          <h3 style="margin:0">${esc(l.produce_name)}${l.variety ? ' <small class="meta">(' + esc(l.variety) + ')</small>' : ''}</h3>
+          <span class="badge ${l.freshness_status}">${STATUS_LABEL[l.freshness_status]}</span>
+        </div>
+        <div class="price">${money(l.unit_price)} <small class="meta">per ${esc(l.unit)}</small></div>
+        <div class="meta">Available: ${Number(l.quantity)} ${esc(l.unit)}</div>
+        <div class="meta">📍 ${esc(l.market)}</div>
+        ${l.availability_note ? `<p style="margin:8px 0 0">${esc(l.availability_note)}</p>` : ''}
+        <div class="meta" style="margin-top:8px">Seller: ${esc(l.seller_name)}${l.seller_region ? ' · ' + esc(l.seller_region) : ''}</div>
+        <div class="actions">${actionFor(l)}</div>
+      </div>`).join('');
+  } catch (e) { showMsg(msg, e.message); }
+}
+
+function actionFor(l) {
+  const u = Auth.user;
+  if (l.freshness_status === 'sold_out') return '<span class="meta">Not available</span>';
+  if (!u) return '<a class="btn small" href="login.html">Log in to send inquiry</a>';
+  if (u.role === 'buyer') return `<button class="small" data-inq="${l.id}">Send inquiry</button>`;
+  return '';
+}
+
+list.addEventListener('click', async e => {
+  const id = e.target.dataset.inq;
+  if (!id) return;
+  currentListing = await api('/listings/' + id);
+  document.getElementById('inqInfo').textContent =
+    `${currentListing.produce_name} · ${money(currentListing.unit_price)} per ${currentListing.unit} · ${currentListing.market}`;
+  document.getElementById('inqQty').value = '';
+  document.getElementById('inqMsg').value = '';
+  showMsg(document.getElementById('inqErr'), '');
+  document.getElementById('inqModal').hidden = false;
+});
+document.getElementById('inqCancel').onclick = () => document.getElementById('inqModal').hidden = true;
+document.getElementById('inqForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  try {
+    await api('/inquiries', { method: 'POST', body: {
+      listing_id: currentListing.id,
+      quantity_requested: document.getElementById('inqQty').value,
+      message: document.getElementById('inqMsg').value } });
+    document.getElementById('inqModal').hidden = true;
+    showMsg(msg, 'Inquiry sent! Track it under "My Inquiries".', 'success');
+  } catch (err) { showMsg(document.getElementById('inqErr'), err.message); }
+});
+
+let t;
+ids.forEach(id => document.getElementById(id).addEventListener('input', () => { clearTimeout(t); t = setTimeout(load, 300); }));
+document.getElementById('clear').onclick = () => { ids.forEach(id => document.getElementById(id).value = ''); load(); };
+load();
+</script>
+</body>
+</html>

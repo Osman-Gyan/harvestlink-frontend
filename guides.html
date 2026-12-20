@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learning Hub | HarvestLink Board</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<main class="wrap">
+<h1>Post-Harvest &amp; Storage Guide</h1>
+<p class="sub">Practical tips on drying, crate handling, storage and reducing spoilage.</p>
+<div class="filters">
+  <input id="q" placeholder="Search guides...">
+  <input id="crop" placeholder="Crop (e.g. tomatoes)">
+  <select id="topic">
+    <option value="">All topics</option>
+    <option>harvesting</option><option>drying</option><option>crate handling</option>
+    <option>storage</option><option>spoilage</option>
+  </select>
+  <button id="clear" class="secondary">Clear</button>
+</div>
+<div id="msg" class="msg" hidden></div>
+<div id="list" class="grid"></div>
+</main>
+<footer>HarvestLink Board &middot; CS3139 Web Technologies</footer>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+const ids = ['q', 'crop', 'topic'];
+async function load() {
+  const p = new URLSearchParams();
+  ids.forEach(id => { const v = document.getElementById(id).value.trim(); if (v) p.set(id, v); });
+  try {
+    const rows = await api('/guides?' + p);
+    document.getElementById('list').innerHTML = rows.length ? rows.map(g => `
+      <div class="card">
+        <span class="badge fresh">${esc(g.crop)}</span> <span class="badge pending">${esc(g.topic)}</span>
+        <h3 style="margin:8px 0">${esc(g.title)}</h3>
+        <p style="margin:0">${esc(g.content)}</p>
+      </div>`).join('') : '<div class="empty" style="grid-column:1/-1">No guides found.</div>';
+  } catch (e) { showMsg(document.getElementById('msg'), e.message); }
+}
+let t;
+ids.forEach(id => document.getElementById(id).addEventListener('input', () => { clearTimeout(t); t = setTimeout(load, 300); }));
+document.getElementById('clear').onclick = () => { ids.forEach(id => document.getElementById(id).value = ''); load(); };
+load();
+</script>
+</body>
+</html>
