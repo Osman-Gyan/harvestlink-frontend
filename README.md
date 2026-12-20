@@ -47,7 +47,7 @@
 2. Clone and serve this folder with any static server:
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/harvestlink-frontend.git
+git clone https://github.com/osman-gyan/harvestlink-frontend.git
 cd harvestlink-frontend
 python -m http.server 5500      # or use the VS Code "Live Server" extension
 ```
@@ -61,6 +61,6 @@ On `localhost` the app uses `http://localhost:5000/api`. For deployment, edit `j
 | AI tool | Used for | What I modified / verified myself |
 |---|---|---|
 | Claude (Anthropic) | CSS layout and the fetch helper that sends the login token | Scaffolded the pages and chose the color scheme & layout |
-| Claude (Anthropic) | Suggested escaping user text before inserting into the page | Tested it myself by submitting <img src=x onerror=alert(1)> as a produce name and <script> tags in the market and inquiry message. They showed as plain text with no popup, and DevTools showed &lt; and &gt;. Removing esc() temporarily made the alert fire, which confirmed the fix works|
+| Claude (Anthropic) | Suggested escaping user text before inserting into the page | Tested it myself by submitting `<img src=x onerror=alert(1)>` as a produce name and `<script>alert(1)</script>` in the market and inquiry message. They showed as plain text with no popup, and DevTools showed `&lt;` and `&gt;`. Removing `esc()` temporarily made the alert fire, which confirmed the fix works.|
 
 **Personal reflection:** TODO: describe one real bug or design choice you handled, for example a blank page on GitHub Pages caused by a wrong API URL, or a CORS error.
