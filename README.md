@@ -11,7 +11,7 @@
 
 | Part | Link |
 |---|---|
-| Frontend (GitHub Pages) | https://osman-Gyan.github.io/harvestlink-frontend/ |
+| Frontend (GitHub Pages) | https://osman-gyan.github.io/harvestlink-frontend/ |
 | Backend API (Render) | https://harvestlink-backend-6lbl.onrender.com |
 | Backend repository | https://github.com/Osman-Gyan/harvestlink-backend |
 
@@ -54,7 +54,7 @@ python -m http.server 5500      # or use the VS Code "Live Server" extension
 
 3. Open `http://localhost:5500`. The backend `.env` must list that origin in `FRONTEND_URL`.
 
-On `localhost` the app uses `http://localhost:5000/api`. For deployment, edit `js/config.js` and set your Render URL.
+On `localhost` the app uses `http://localhost:5001/api`. For deployment, edit `js/config.js` and set your Render URL.
 
 ## AI Accountability & Attribution Log
 
