@@ -11,9 +11,9 @@
 
 | Part | Link |
 |---|---|
-| Frontend (GitHub Pages) | https://Osman-Gyan.github.io/harvestlink-frontend/ |
-| Backend API (Render) | https://YOUR-BACKEND-NAME.onrender.com |
-| Backend repository | https://github.com/YOUR-USERNAME/harvestlink-backend |
+| Frontend (GitHub Pages) | https://osman-Gyan.github.io/harvestlink-frontend/ |
+| Backend API (Render) | https://harvestlink-backend-6lbl.onrender.com |
+| Backend repository | https://github.com/Osman-Gyan/harvestlink-backend |
 
 > The backend sleeps on Render's free tier; the first load may take about 50 seconds.
 
@@ -43,7 +43,7 @@
 
 ## Installation (run locally)
 
-1. Start the backend first (see the backend README); it runs on `http://localhost:5000`.
+1. Start the backend first (see the backend README); it runs on `http://localhost:5001`.
 2. Clone and serve this folder with any static server:
 
 ```bash
@@ -63,4 +63,5 @@ On `localhost` the app uses `http://localhost:5000/api`. For deployment, edit `j
 | Claude (Anthropic) | CSS layout and the fetch helper that sends the login token | Scaffolded the pages and chose the color scheme & layout |
 | Claude (Anthropic) | Suggested escaping user text before inserting into the page | Tested it myself by submitting `<img src=x onerror=alert(1)>` as a produce name and `<script>alert(1)</script>` in the market and inquiry message. They showed as plain text with no popup, and DevTools showed `&lt;` and `&gt;`. Removing `esc()` temporarily made the alert fire, which confirmed the fix works.|
 
-**Personal reflection:** TODO: describe one real bug or design choice you handled, for example a blank page on GitHub Pages caused by a wrong API URL, or a CORS error.
+**Personal reflection:** 
+While pushing my README, Git rejected my push because I had edited it on GitHub, so I fixed it with git pull --rebase. I also noticed a "Cancel edit" button showing when it should be hidden, and fixed it with a CSS [hidden] rule.
